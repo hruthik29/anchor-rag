@@ -1,5 +1,7 @@
 # anchor-rag
 
+[![ci](https://github.com/hruthik29/anchor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/hruthik29/anchor-rag/actions/workflows/ci.yml)
+
 A retrieval-augmented generation service that withholds an answer when it cannot tie every sentence to a supplied source. It runs locally, with no paid API.
 
 ## How it works

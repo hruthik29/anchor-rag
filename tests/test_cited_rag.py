@@ -7,14 +7,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from anchor_rag.api import create_app
-from anchor_rag.chunking import chunk_document
-from anchor_rag.evaluation import ndcg, recall, reciprocal_rank
-from anchor_rag.index import Index
-from anchor_rag.models import HashingEmbedder
-from anchor_rag.pipeline import ABSTAIN, Pipeline, verify_citations
-from anchor_rag.retrieval import Retriever, fuse
-from anchor_rag.types import Chunk, Document, Hit
+from cited_rag.api import create_app
+from cited_rag.chunking import chunk_document
+from cited_rag.evaluation import ndcg, recall, reciprocal_rank
+from cited_rag.index import Index
+from cited_rag.models import HashingEmbedder
+from cited_rag.pipeline import ABSTAIN, Pipeline, verify_citations
+from cited_rag.retrieval import Retriever, fuse
+from cited_rag.types import Chunk, Document, Hit
 
 DOCS = [
     Document("kafka", "Kafka partitions preserve order. Consumers track offsets.", "Kafka"),

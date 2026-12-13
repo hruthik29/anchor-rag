@@ -1,8 +1,23 @@
-# anchor-rag
+# cited-rag
 
-[![ci](https://github.com/hruthik29/anchor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/hruthik29/anchor-rag/actions/workflows/ci.yml)
+[![ci](https://github.com/hruthik29/cited-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/hruthik29/cited-rag/actions/workflows/ci.yml)
 
 A retrieval-augmented generation service that withholds an answer when it cannot tie every sentence to a supplied source. It runs locally, with no paid API.
+
+Three replies to the same question. Only the first is returned:
+
+<img src="docs/citations.png" width="680" alt="One answer passes; one with an uncited sentence and one with an invented source are withheld">
+
+The check, the search and the search models are real. The three replies are written by hand, to show each outcome.
+
+## At a glance
+
+| | |
+|---|---|
+| **Problem** | A model can add a confident sentence that no source supports |
+| **Approach** | Every sentence must cite a source that was actually supplied, or the whole answer is withheld |
+| **Built with** | Python, FastAPI, SQLite, FastEmbed (embeddings and reranking), Ollama |
+| **Checks** | Tests run without a network or any downloads |
 
 ## How it works
 
@@ -19,6 +34,10 @@ flowchart LR
     V -- no --> N[Withheld, with a reason]
 ```
 
+Searching two ways matters. The policy says "leave" and the question says "holiday", so keywords alone find nothing:
+
+<img src="docs/search.png" width="680" alt="A question about holiday finds the leave policy by meaning, but not by keywords">
+
 | Decision | Reason |
 |---|---|
 | BM25 and dense search together | Keywords catch exact terms; vectors catch paraphrases |
@@ -34,10 +53,10 @@ Requires [uv](https://docs.astral.sh/uv/) and, for answers, [Ollama](https://oll
 ```bash
 ollama pull llama3.2
 uv sync --extra models
-ANCHOR_OLLAMA_MODEL=llama3.2 uv run anchor-rag serve
+RAG_OLLAMA_MODEL=llama3.2 uv run cited-rag serve
 ```
 
-On PowerShell, set the variable first: `$env:ANCHOR_OLLAMA_MODEL = "llama3.2"`.
+On PowerShell, set the variable first: `$env:RAG_OLLAMA_MODEL = "llama3.2"`.
 
 ```bash
 curl localhost:8000/v1/documents -H 'content-type: application/json' -d '{
@@ -60,20 +79,31 @@ Interactive API docs are at `http://localhost:8000/docs`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ANCHOR_OLLAMA_MODEL` | unset | Model for answers; without it, only search is available |
-| `ANCHOR_OLLAMA_URL` | `http://localhost:11434` | Ollama address |
-| `ANCHOR_DB` | `data/anchor.db` | Index location |
-| `ANCHOR_API_KEY` | unset | When set, `/v1` requests need a matching `X-API-Key` header |
-| `ANCHOR_OFFLINE` | unset | `1` uses a non-semantic test embedder and no reranker |
+| `RAG_OLLAMA_MODEL` | unset | Model for answers; without it, only search is available |
+| `RAG_OLLAMA_URL` | `http://localhost:11434` | Ollama address |
+| `RAG_DB` | `data/rag.db` | Index location |
+| `RAG_API_KEY` | unset | When set, `/v1` requests need a matching `X-API-Key` header |
+| `RAG_OFFLINE` | unset | `1` uses a non-semantic test embedder and no reranker |
 
-Set `ANCHOR_API_KEY` before exposing the service beyond your own machine.
+Set `RAG_API_KEY` before exposing the service beyond your own machine.
+
+## Where things are
+
+| Path | What it does |
+|---|---|
+| [`src/cited_rag/pipeline.py`](src/cited_rag/pipeline.py) | The prompt and the citation check |
+| [`src/cited_rag/retrieval.py`](src/cited_rag/retrieval.py) | Keyword and meaning search, joined and reranked |
+| [`src/cited_rag/index.py`](src/cited_rag/index.py) | Storage |
+| [`src/cited_rag/chunking.py`](src/cited_rag/chunking.py) | Splits documents and keeps exact positions |
+| [`src/cited_rag/api.py`](src/cited_rag/api.py) | The HTTP endpoints |
+| [`src/cited_rag/evaluation.py`](src/cited_rag/evaluation.py) | The SciFact benchmark |
 
 ## Test and evaluate
 
 ```bash
 uv run pytest
 uv run ruff check . && uv run mypy
-uv run anchor-rag benchmark
+uv run cited-rag benchmark
 ```
 
 `benchmark` compares BM25, dense, hybrid and reranked search on the public BEIR SciFact test set, reporting nDCG@10, recall@10, MRR@10 and latency. It is slow on a CPU. Results will be added here after a complete run; none are claimed yet.

@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="anchor-rag")
+    parser = argparse.ArgumentParser(prog="cited-rag")
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", help="run the HTTP API")
     serve.add_argument("--host", default="127.0.0.1")
@@ -22,7 +22,7 @@ def main() -> None:
     if args.command == "serve":
         import uvicorn
 
-        uvicorn.run("anchor_rag.api:from_env", factory=True, host=args.host, port=args.port)
+        uvicorn.run("cited_rag.api:from_env", factory=True, host=args.host, port=args.port)
     else:
         from .evaluation import benchmark
 

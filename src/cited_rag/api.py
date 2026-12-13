@@ -21,7 +21,7 @@ from .pipeline import Pipeline
 from .retrieval import Mode, Retriever
 from .types import Answer, Document, Hit
 
-log = logging.getLogger("anchor_rag")
+log = logging.getLogger("cited_rag")
 
 
 class DocumentIn(BaseModel):
@@ -46,7 +46,7 @@ class AnswerIn(BaseModel):
 
 
 def create_app(pipeline: Pipeline, api_key: str | None = None) -> FastAPI:
-    app = FastAPI(title="anchor-rag", version="0.1.0")
+    app = FastAPI(title="cited-rag", version="0.1.0")
 
     def authorize(x_api_key: Annotated[str, Header()] = "") -> None:
         if api_key and not secrets.compare_digest(x_api_key.encode(), api_key.encode()):
@@ -78,7 +78,7 @@ def create_app(pipeline: Pipeline, api_key: str | None = None) -> FastAPI:
     @app.post("/v1/answer", dependencies=guarded)
     def answer(body: AnswerIn) -> Answer:
         if pipeline.generator is None:
-            raise HTTPException(503, "no generator configured; set ANCHOR_OLLAMA_MODEL")
+            raise HTTPException(503, "no generator configured; set RAG_OLLAMA_MODEL")
         try:
             result = pipeline.answer(body.question, body.k)
         except httpx.HTTPError as error:
@@ -91,14 +91,14 @@ def create_app(pipeline: Pipeline, api_key: str | None = None) -> FastAPI:
 
 
 def from_env() -> FastAPI:
-    offline = os.getenv("ANCHOR_OFFLINE") == "1"
+    offline = os.getenv("RAG_OFFLINE") == "1"
     embedder: Embedder = HashingEmbedder() if offline else FastEmbedEmbedder()
-    index = Index(embedder, os.getenv("ANCHOR_DB", "data/anchor.db"))
-    model = os.getenv("ANCHOR_OLLAMA_MODEL")
+    index = Index(embedder, os.getenv("RAG_DB", "data/rag.db"))
+    model = os.getenv("RAG_OLLAMA_MODEL")
     generator = (
-        OllamaGenerator(model, os.getenv("ANCHOR_OLLAMA_URL", "http://localhost:11434"))
+        OllamaGenerator(model, os.getenv("RAG_OLLAMA_URL", "http://localhost:11434"))
         if model
         else None
     )
     retriever = Retriever(index, None if offline else FastEmbedReranker())
-    return create_app(Pipeline(index, retriever, generator), os.getenv("ANCHOR_API_KEY"))
+    return create_app(Pipeline(index, retriever, generator), os.getenv("RAG_API_KEY"))
